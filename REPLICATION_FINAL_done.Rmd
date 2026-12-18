@@ -1,0 +1,593 @@
+---
+title: "Replication_Project_MathH287"
+author: "CaitlynCaya"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    df_print: paged
+---
+This markdown file consists of the final for the Replication project for Math287. For the project, I have used the paper "Food Insecurity and Premature Mortality and Life Expectancy in the US" (Hao M, et al. 2024)
+
+
+## Data Source and Study Population 
+I obtained publicly available data from the National Health and Nutrition Examination Survey (NHANES) website for ten consecutive two-year survey cycles, spanning 1999–2000 through 2017–2018. For each cycle, I downloaded demographic, food security, and health insurance datasets. These datasets were merged using participants' SEQN to create a combined dataset.
+
+The study population consisted of adults aged 18 and older with available food security information and linked mortality data. After applying these criteria, the final analytic sample included 57,404 participants.
+
+```{r 1}
+library(nhanesA)
+# Downloading demographic, food security, and health insurance data
+# A - 1999 to 2000
+a_1999to2000_demo <- nhanes("DEMO")
+a_1999to2000_food_security <- nhanes("FSQ")
+a_1999to2000_health_insurance <- nhanes("HIQ")
+# B - 2001 - 2002
+b_2001to2002_demo <- nhanes("DEMO_B")
+b_2001to2002_food_security <- nhanes("FSQ_B")
+b_2001to2002_health_insurance <- nhanes("HIQ_B")
+# C - 2003 - 2004
+c_2003to2004_demo <- nhanes("DEMO_C")
+c_2003to2004_food_security <- nhanes("FSQ_C")
+c_2003to2004_health_insurance <- nhanes("HIQ_C")
+# D - 2005 - 2006
+d_2005to2006_demo <- nhanes("DEMO_D")
+d_2005to2006_food_security <- nhanes("FSQ_D")
+d_2005to2006_health_insurance <- nhanes("HIQ_D")
+# E - 2007 - 2008
+e_2007to2008_demo <- nhanes("DEMO_E")
+e_2007to2008_food_security <- nhanes("FSQ_E")
+e_2007to2008_health_insurance <- nhanes("HIQ_E")
+# F - 2009 - 2010
+f_2009to2010_demo <- nhanes("DEMO_F")
+f_2009to2010_food_security <- nhanes("FSQ_F")
+f_2009to2010_health_insurance <- nhanes("HIQ_F")
+# G - 2011 - 2012
+g_2011to2012_demo <- nhanes("DEMO_G")
+g_2011to2012_food_security <- nhanes("FSQ_G")
+g_2011to2012_health_insurance <- nhanes("HIQ_G")
+# H - 2013 - 2014
+h_2013to2014_demo <- nhanes("DEMO_H")
+h_2013to2014_food_security <- nhanes("FSQ_H")
+h_2013to2014_health_insurance <- nhanes("HIQ_H")
+# I - 2015 - 2016
+i_2015to2016_demo <- nhanes("DEMO_I")
+i_2015to2016_food_security <- nhanes("FSQ_I")
+i_2015to2016_health_insurance <- nhanes("HIQ_I")
+# J - 2017 - 2018
+j_2017to2018_demo <- nhanes("DEMO_J")
+j_2017to2018_food_security <- nhanes("FSQ_J")
+j_2017to2018_health_insurance <- nhanes("HIQ_J")
+```
+
+
+```{r 2}
+#Merging the demographic, food security, and health insurance datasets
+# A - 1999-2000
+a_1999to2000 <- merge(merge(a_1999to2000_demo, a_1999to2000_food_security, 
+by = "SEQN"), a_1999to2000_health_insurance, by = "SEQN")
+# B - 2001-2002
+b_2001to2002 <- merge(merge(b_2001to2002_demo, b_2001to2002_food_security, 
+by = "SEQN"), b_2001to2002_health_insurance, by = "SEQN")
+# C - 2003-2004
+c_2003to2004 <- merge(merge(c_2003to2004_demo,c_2003to2004_food_security,
+by = "SEQN"), c_2003to2004_health_insurance, by = "SEQN")
+# D - 2005-2006
+d_2005to2006 <- merge(merge(d_2005to2006_demo, d_2005to2006_food_security, 
+by = "SEQN"), d_2005to2006_health_insurance, by = "SEQN")
+# E - 2007-2008
+e_2007to2008 <- merge(merge(e_2007to2008_demo, e_2007to2008_food_security, 
+by = "SEQN"), e_2007to2008_health_insurance, by = "SEQN")
+# F - 2009-2010
+f_2009to2010 <- merge(merge(f_2009to2010_demo, f_2009to2010_food_security, 
+by = "SEQN"), f_2009to2010_health_insurance, by = "SEQN")
+# G - 2011-2012
+g_2011to2012 <- merge(merge(g_2011to2012_demo, g_2011to2012_food_security, 
+by = "SEQN"), g_2011to2012_health_insurance, by = "SEQN")
+# H - 2013-2014
+h_2013to2014 <- merge(merge(h_2013to2014_demo, h_2013to2014_food_security, 
+by = "SEQN"), h_2013to2014_health_insurance, by = "SEQN")
+# I - 2015-2016
+i_2015to2016 <- merge(merge(i_2015to2016_demo, i_2015to2016_food_security, 
+by = "SEQN"), i_2015to2016_health_insurance, by = "SEQN")
+# J - 2017-2018
+j_2017to2018 <- merge(merge(j_2017to2018_demo, j_2017to2018_food_security, 
+by = "SEQN"), j_2017to2018_health_insurance, by = "SEQN")
+```
+## Cleaning data and restricting it
+
+After merging the NHANES datasets, I limited the sample to adults aged 18 and older and excluded participants with missing food security data. I then combined the food security variables across survey cycles and grouped participants into four categories: full, marginal, low, and very low food security.
+```{r 3}
+# Group all ten NHANES datasets into a list.
+nhanes_datasets <- list( a_1999to2000 = a_1999to2000,
+  b_2001to2002 = b_2001to2002,
+  c_2003to2004 = c_2003to2004, d_2005to2006 = d_2005to2006,
+  e_2007to2008 = e_2007to2008, f_2009to2010 = f_2009to2010,
+  g_2011to2012 = g_2011to2012, h_2013to2014 = h_2013to2014,
+  i_2015to2016 = i_2015to2016, j_2017to2018 = j_2017to2018)
+
+# Restricts each dataset to participants aged 18+
+for (i in seq_along(nhanes_datasets)) {
+  nhanes_datasets[[i]] <- nhanes_datasets[[i]][
+    nhanes_datasets[[i]]$RIDAGEYR >= 18, ]}
+
+# Replace the original datasets with their filtered versions.
+a_1999to2000 <- nhanes_datasets$a_1999to2000
+b_2001to2002 <- nhanes_datasets$b_2001to2002
+c_2003to2004 <- nhanes_datasets$c_2003to2004
+d_2005to2006 <- nhanes_datasets$d_2005to2006
+e_2007to2008 <- nhanes_datasets$e_2007to2008
+f_2009to2010 <- nhanes_datasets$f_2009to2010
+g_2011to2012 <- nhanes_datasets$g_2011to2012
+h_2013to2014 <- nhanes_datasets$h_2013to2014
+i_2015to2016 <- nhanes_datasets$i_2015to2016
+j_2017to2018 <- nhanes_datasets$j_2017to2018
+```
+
+```{r 4}
+# Group NHANES datasets by survey cycle.
+nhanes_datasets <- list( a_1999to2000 = a_1999to2000,
+b_2001to2002 = b_2001to2002, c_2003to2004 = c_2003to2004,
+d_2005to2006 = d_2005to2006, e_2007to2008 = e_2007to2008,
+f_2009to2010 = f_2009to2010, g_2011to2012 = g_2011to2012,
+h_2013to2014 = h_2013to2014, i_2015to2016 = i_2015to2016,
+j_2017to2018 = j_2017to2018)
+
+# Excluding participants with missing food security information.
+for (i in 1:2) {nhanes_datasets[[i]] <- nhanes_datasets[[i]][
+    !is.na(nhanes_datasets[[i]]$ADFDSEC), ] # keeps people with 
+#no NAs in ADFDSEC
+}
+
+for (i in 3:10) { nhanes_datasets[[i]] <- nhanes_datasets[[i]][
+    !is.na(nhanes_datasets[[i]]$FSDAD), ] # keeps people with no NAs in FSDAD
+}
+```
+
+
+## Linking mortality information
+
+Mortality Information is obtained through the 2019 Public-Use linked Mortality Files. Such files provide mortality data for NHANES participants through December 31, 2019.
+
+For Mortiality information, use this link: https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/
+CDC shows how to download mortality info:  (https://www.cdc.gov/nchs/data/datalinkage/public-use-linked-mortality-files-data-dictionary.pdf) 
+
+To download the public-use LMF, I used the mortality files corresponding to each NHANES survey cycle, from 1999–2000 through 2017–2018.
+
+In Block 5, I downloaded the mortality file corresponding to each of the ten NHANES survey cycles individually and saved them as .dat files. In Block 6, I read these files into R using read_fwf() because the files use a fixed-width format. I looked at the seqn, mortality eligibility status (eligstat), mortality status (mortstat), and months of follow-up (permth_int). Then, excluded records with missing information or ineligible mortality status and identified the corresponding NHANES survey cycle for each record. 
+```{r 5, results='hide', message=FALSE, warning=FALSE}
+# Creating an object containing the URL of the mortality data
+CDC_Mortality_file_url <- "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/"
+# Keeping mortiality data as an object
+A_mortality <- "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_1999_2000_MORT_2019_PUBLIC.dat"
+download.file(A_mortality, "A_mortality.dat") # A - 1999-2000
+B_mortality <- "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_2001_2002_MORT_2019_PUBLIC.dat"
+download.file(B_mortality, "B_mortality.dat") # B - 2001-2002
+C_mortality <- "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_2003_2004_MORT_2019_PUBLIC.dat"
+download.file(C_mortality, "C_mortality.dat") # C - 2003-2004
+D_mortality <- "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_2005_2006_MORT_2019_PUBLIC.dat"
+download.file(D_mortality, "D_mortality.dat") # D - 2005-2006
+E_mortality <- "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_2007_2008_MORT_2019_PUBLIC.dat"
+download.file(E_mortality, "E_mortality.dat") # E - 2007-2008
+F_mortality <- "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_2009_2010_MORT_2019_PUBLIC.dat"
+download.file(F_mortality, "F_mortality.dat") # F - 2009-2010
+G_mortality <- "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_2011_2012_MORT_2019_PUBLIC.dat"
+download.file(G_mortality, "G_mortality.dat") # G - 2011-2012
+H_mortality <- "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_2013_2014_MORT_2019_PUBLIC.dat"
+download.file(H_mortality, "H_mortality.dat") # H - 2013-2014
+I_mortality <- "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_2015_2016_MORT_2019_PUBLIC.dat"
+download.file(I_mortality, "I_mortality.dat") # I - 2015-2016
+J_mortality <- "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/NHANES_2017_2018_MORT_2019_PUBLIC.dat"
+download.file(J_mortality, "J_mortality.dat") # J - 2017-2018
+```
+
+```{r 6}
+# reads mortality data for 10 nhanes_cycles
+# Creates a list to store the mortality data for each cycle.
+cycles <- c("A", "B", "C", "D", "E", "F", "G", "H", "I", "J")
+mortality_datasets <- vector("list", length(cycles))
+names(mortality_datasets) <- cycles
+
+for (cycle in cycles) {
+  mortality_data <- readr::read_fwf(
+    paste0(cycle, "_mortality.dat"),
+    readr::fwf_positions(
+      start = c(1, 15, 16, 43),
+      # starting positions of the selected variables.
+      end = c(ifelse(cycle == "J", 6, 5), 15, 16, 45), 
+      # ending positions
+      col_names = c("seqn", "eligstat", "mortstat", "permth_int")),
+    col_types = "iiii", # read all four variables as integers
+    na = c(".", ""))
+
+  mortality_data$seqn <- as.numeric(mortality_data$seqn)
+  # converting seqn id to numeric values
+  # retain people with no missing id, mortality status, and follow-up
+  mortality_data <- mortality_data[!is.na(mortality_data$seqn) &
+    mortality_data$eligstat == 1 & !is.na(mortality_data$mortstat) &
+    !is.na(mortality_data$permth_int), ]
+
+  mortality_data$cycle <- cycle 
+  # adding corresponding nhanes cycle to each record
+  mortality_datasets[[cycle]] <- mortality_data
+  # saves each mortality dataset in the list
+  }
+```
+
+
+## Combining survey cycles 
+
+The ten NHANES cycles were combined into one dataset. I matched each cycle with its corresponding mortality data using participant ID numbers. I adjusted the interview weights for the combined 20-year period and created new identifiers for the survey data
+```{r 7, results='hide', message=FALSE, warning=FALSE}
+# Match each NHANES dataset with its corresponding mortality dataset.
+for (i in seq_along(nhanes_datasets)) {
+  nhanes_datasets[[i]] <- merge( # merge using patient ID
+    nhanes_datasets[[i]],
+    mortality_datasets[[i]][, c("seqn", "eligstat", "mortstat", "permth_int")],
+    by.x = "SEQN",
+    by.y = "seqn") # SEQN is the ID variable in NHANES and seqn is the ID
+  # variable in the mortality data.
+  # Add the corresponding NHANES survey cycle to each
+  # person's record.
+  nhanes_datasets[[i]]$cycle <- names(nhanes_datasets)[i]}
+```
+
+# Replication results
+For confirmation, I used the following codeblocks to het the number of participants in each NHANES cycle to get the total sample size and compare it to the paper. 
+```{r 8, results='hide'}
+for (i in seq_along(nhanes_datasets)) { #goes through each dataset
+  print(nrow(nhanes_datasets[[i]]))} #counts number of people
+```
+```{r 8a}
+sum(sapply(nhanes_datasets, nrow)) #adds all 10 cycles up
+```
+
+## Table 1. Chracteristics of Participants at Baseline by Different Levels of Food Security  
+
+To replicate Table 1, I calculated participant characteristics for the four food security categories: full, marginal, low, and very low food security. I combined the ten NHANES cycles into one dataset and adjusted the interview weights for the 20-year study period. I then calculated the weighted number and percentage of participants in each food security category, as well as the percentages by sex and race/ethnicity and the mean age for each category. I used the NHANES survey design to account for the way participants were selected when calculating these estimates. I combined the results into a table to compare participant characteristics across food security categories.
+```{r 10}
+# Create final datasets for all ten NHANES survey cycles.
+# Each dataset will contain the variables needed for the mortality analysis.
+final_datasets <- vector("list", length(nhanes_datasets))
+
+# Keep the same cycle names as the original NHANES datasets.
+names(final_datasets) <- names(nhanes_datasets)
+
+# Repeat the same steps for each of the ten NHANES datasets.
+for (i in seq_along(nhanes_datasets)) {
+
+  # Retrieve the current NHANES dataset from the list.
+  data <- nhanes_datasets[[i]]
+
+  # Create one food security variable with consistent numeric categories
+  # across all ten survey cycles.
+  # The first two cycles (A and B) use ADFDSEC.
+  # The remaining eight cycles (C through J) use FSDAD.
+  if (i <= 2) {
+
+    # Convert ADFDSEC to numeric values so that its categories
+    # can be used consistently in the combined dataset.
+    data$food_security <- as.numeric(as.character(data$ADFDSEC))
+
+    # Adjust the four-year interview weights for the pooled 20-year sample.
+    # Multiplying by 0.2 accounts for combining the two four-year cycles.
+    data$combined_weight <- data$WTINT4YR * 0.2
+
+  } else {
+
+    # FSDAD contains text descriptions rather than numeric category codes.
+    # Match each description to its corresponding food security category:
+    # 1 = Full, 2 = Marginal, 3 = Low, 4 = Very low.
+    # Missing responses remain NA.
+    data$food_security <- match(
+      as.character(data$FSDAD),
+      c(
+        "AD full food security: 0",
+        "AD marginal food security: 1-2",
+        "AD low food security: 3-5",
+        "AD very low food security: 6-10"
+      )
+    )
+
+    # Adjust the two-year interview weights for the pooled 20-year sample.
+    # Multiplying by 0.1 accounts for combining ten two-year cycles.
+    data$combined_weight <- data$WTINT2YR * 0.1
+  }
+
+  # Retain only the variables needed for the analysis.
+  # These include participant identifiers, demographic information,
+  # food security status, adjusted survey weights, survey design variables,
+  # and mortality follow-up information.
+  final_datasets[[i]] <- data[, c(
+    "SEQN", "RIDAGEYR", "RIAGENDR", "RIDRETH1", "INDFMPIR",
+    "food_security", "combined_weight", "SDMVPSU", "SDMVSTRA",
+    "eligstat", "mortstat", "permth_int"
+  )]}
+```
+
+```{r 11}
+# Adding a letter identifying the NHANES cycle to each dataset.
+for (i in seq_along(final_datasets)) {
+  final_datasets[[i]]$cycle <- LETTERS[i]}
+# combining ten NHANES datasets into one.
+nhanes_combined <- do.call(rbind, final_datasets)
+#do.call takes a function and binds it to elements of a list
+#Because the same strata and PSU can show up in multiple NHANES cycles,
+# new identifiers can account for them.
+# interaction combines the cycle letter with the original identifier.
+#Creates identifiers for survey strata.
+nhanes_combined$strata_id <- interaction(
+  nhanes_combined$cycle,
+  nhanes_combined$SDMVSTRA)
+# Creates identifiers for PSUs in all cycles.
+nhanes_combined$psu_id <- interaction(
+  nhanes_combined$cycle,
+  nhanes_combined$SDMVPSU)
+```
+
+I used the data to find the chracteristics across 4 food security categories. 
+Then, got the weighted number an dpercentages of partipants, distribution by sex and race/ethnicity, and mean age within each category. This was made to replicate part of table 1 in the paper. 
+```{r 12, include=FALSE}
+library(survey)
+# Creates the NHANES survey design using the adjusted weights, strata, and PSU.
+nhanes_survey <- svydesign( ids = ~psu_id, strata = ~strata_id,
+weights = ~combined_weight, data = nhanes_combined, nest = TRUE)
+
+# Calculates the weighted number of people in each food security category.
+food_security_totals <- svyby( ~one, ~food_security, 
+update(nhanes_survey,one = 1), svytotal)
+food_security_totals
+# Calculate the weighted percentage of people in each food security category
+food_security_percentages <- svymean( ~factor(food_security), nhanes_survey, 
+                                      na.rm = TRUE)
+food_security_percentages * 100
+
+# Gives weighted sex counts by food security
+sex_counts <- svyby( ~one, ~food_security + RIAGENDR,
+update(nhanes_survey, one = 1), svytotal)
+sex_counts$millions <- sex_counts$one / 1000000
+sex_counts
+
+# Weighted sex percentages by food security
+sex_percentages <- svyby( ~factor(RIAGENDR), ~food_security, nhanes_survey,
+  svymean, na.rm = TRUE)
+sex_percentages * 100
+
+# Gives weighted race/ethnicity counts by food security
+race_counts <- svyby( ~one, ~food_security + RIDRETH1, 
+  update(nhanes_survey, one = 1), svytotal)
+race_counts$millions <- race_counts$one / 1000000
+race_counts
+
+# Weighted race/ethnicity percentages by food security
+race_percentages <- svyby( ~factor(RIDRETH1), ~food_security, nhanes_survey,
+  svymean, na.rm = TRUE)
+race_percentages * 100
+
+# Weighted mean age for each food security category.
+age_mean <- svyby( ~RIDAGEYR, ~food_security, nhanes_survey, svymean,
+                   na.rm = TRUE)
+print(age_mean)
+# Create Table 1. Uses weighted totals, percentages, and mean 
+# age
+table1 <- data.frame(
+  food_security = food_security_totals$food_security,
+  Weighted_Participants = food_security_totals$one,
+  Food_Security_Percentage = as.numeric(food_security_percentages) * 100,
+  Mean_Age_Years = age_mean$RIDAGEYR)
+
+# Add sex percentages to table
+table1 <- merge( table1, sex_percentages[, 1:3], by = "food_security")
+
+# Add race/ethnicity percentages to table
+table1 <- merge( table1, race_percentages[, 1:6], by = "food_security")
+
+# Convert percentage columns to percentages
+table1[, 5:ncol(table1)] <- table1[, 5:ncol(table1)] * 100
+
+# rename columns
+names(table1) <- c( "Food Security", "Weighted Participants",
+  "Food Security (%)", "Mean Age (Years)", "Male (%)", "Female (%)",
+  "Mexican American (%)", "Other Hispanic (%)", 
+  "Non-Hispanic White (%)", "Non-Hispanic Black (%)",
+  "Other Race (%)")
+
+```
+
+I used kable() from the knitr package to format and display the completed Table 1, rounding the values to two decimal places.
+https://www.rdocumentation.org/packages/knitr/versions/1.52/topics/kable 
+Observed counts are similar to those in the original paper, with only minor differences in decimal values (in all values in the table).
+```{r 13}
+knitr::kable( table1, digits = 2, caption = 
+"Table 1. Weighted Participant Characteristics by Food Security 
+Status") # Displaying Table 1
+```
+
+## Table 2. Food insecurity and premature mortality
+To replicate selected results from Table 2, I examined the association between food security status and premature mortality. In the paper, premature mortality was defined as death before age 80. I estimated participants' age at death using their age at baseline and mortality follow-up time. I also calculated the number of months until each participant would reach age 80 and limited their follow-up time to that point. Then, I fitted a survey-weighted Cox proportional hazards model among participants who were younger than 80 at baseline, using the full food security category as the reference category. The model adjusted for age, sex, and race/ethnicity. After, the hazard ratios and 95% confidence intervals for each food insecurity category and displayed the results given in table form. P values from cox regression are in the table as well.  
+
+```{r 14, results='hide'}
+# Check mortality variables in combined dataset
+names(nhanes_combined)
+# Checks mortality information
+table(nhanes_combined$mortstat, useNA = "ifany")
+summary(nhanes_combined$permth_int) # checks follow up in months
+# counts people younger than 80 or 80 and above
+sum(nhanes_combined$RIDAGEYR < 80)
+sum(nhanes_combined$RIDAGEYR >= 80)
+# compares mortality status by baseline age group
+table( nhanes_combined$RIDAGEYR >= 80, nhanes_combined$mortstat)
+```
+
+```{r 15, results='hide'}
+nhanes_combined$estimated_age_at_death <- nhanes_combined$RIDAGEYR +
+  nhanes_combined$permth_int / 12 #estimates age at death using 
+# mortality follow up time and baseline age
+# This counts deaths before age 80
+sum(nhanes_combined$mortstat == 1 &
+  nhanes_combined$estimated_age_at_death < 80)
+# This counts deaths at or after age 80
+sum( nhanes_combined$mortstat == 1 & 
+       nhanes_combined$estimated_age_at_death >= 80)
+```
+
+```{r 16, results='hide'}
+# calculated the number of months until a person is 80
+nhanes_combined$months_until_80 <- 
+  (80 - nhanes_combined$RIDAGEYR)* 12
+#limit followup to the earlier end of end of mortality follow-up
+# or at the age of 80
+nhanes_combined$followup_months <- pmin( nhanes_combined$permth_int,
+  nhanes_combined$months_until_80)
+summary(nhanes_combined$followup_months) 
+#looking at distribution of follow up time 
+summary( nhanes_combined$followup_months[ nhanes_combined$RIDAGEYR < 80]) 
+# Checking follow up time in people younger than 80 at baseline
+```
+```{r 17.1, results='hide'}
+# Adding a letter identifying the NHANES cycle to each dataset.
+for (i in seq_along(final_datasets)) {
+  final_datasets[[i]]$cycle <- LETTERS[i]}
+
+# Combine ten NHANES datasets into one.
+nhanes_combined <- do.call(rbind, final_datasets)
+
+# Because the same strata and PSU can show up in multiple NHANES cycles, 
+# new identifiers can account for them.
+# interaction combines the cycle letter with the original identifier.
+# Creates identifiers for survey strata.
+nhanes_combined$strata_id <- interaction(
+  nhanes_combined$cycle,
+  nhanes_combined$SDMVSTRA)
+
+# Creates identifiers for PSUs in all cycles.
+nhanes_combined$psu_id <- interaction(
+  nhanes_combined$cycle,
+  nhanes_combined$SDMVPSU)
+```
+
+```{r 18, results='hide'}
+# Label food security categories
+nhanes_combined$food_security <- factor(
+  nhanes_combined$food_security, levels = c(1, 2, 3, 4),
+  labels = c("Full", "Marginal", "Low", "Very low"))
+# estimate age at death using baseline age and mortality follow-up time.
+nhanes_combined$estimated_age_at_death <-
+  nhanes_combined$RIDAGEYR + nhanes_combined$permth_int / 12
+# Identifies premature deaths
+nhanes_combined$premature_death <- as.integer(
+  nhanes_combined$mortstat == 1 &
+    nhanes_combined$estimated_age_at_death < 80)
+#calculate follow-up time, capped at age 80.
+nhanes_combined$followup_months <- pmin(
+  nhanes_combined$permth_int,
+  (80 - nhanes_combined$RIDAGEYR) * 12)
+# Checking variables before creating survey design
+table(nhanes_combined$food_security, useNA = "ifany")
+table(nhanes_combined$premature_death, useNA = "ifany")
+
+colSums(is.na(nhanes_combined[, c(
+  "followup_months", "premature_death", "food_security",
+  "RIDAGEYR", "RIAGENDR", "RIDRETH1", "combined_weight" )]))
+# Recreating pooled survey design
+nhanes_survey <- svydesign(
+  ids = ~psu_id, strata = ~strata_id,
+  weights = ~combined_weight, data = nhanes_combined, nest = TRUE)
+```
+
+```{r d, results='hide'}
+# Cox proportional hazards model
+# restricted to people younger than 80 at baseline
+nhanes_under80 <- subset(nhanes_survey, RIDAGEYR < 80)
+model1 <- svycoxph(
+  Surv(followup_months, premature_death) ~ food_security + RIDAGEYR +
+    RIAGENDR + RIDRETH1, design = nhanes_under80)
+# Survey-weighted Cox proportional hazards model
+summary(model1)
+```
+
+```{r blah, results='hide'}
+# Create a table of adjusted hazard ratios, 95% confidence intervals,
+# and p-values from the survey-weighted Cox proportional hazards model.
+table2 <- data.frame(
+  # Identify the three food insecurity categories being compared
+  # against the full food security reference category.
+  Food_security = c("Marginal", "Low", "Very low"),
+  # Exponentiate the model coefficients to obtain hazard ratios.
+  HR = exp(coef(model1))[1:3],
+  # Calculate the lower limits of the 95% confidence intervals.
+  Lower_CI = exp(confint(model1)[1:3, 1]),
+  # Calculate the upper limits of the 95% confidence intervals.
+  Upper_CI = exp(confint(model1)[1:3, 2]),
+  # Extract the p-values for the three food insecurity categories.
+  P_value = summary(model1)$coefficients[1:3, "Pr(>|z|)"])
+# [1:3, "Pr(>|z|)"] selects the p-values for the first three coefficients.
+# Combine the hazard ratios and lower and upper confidence limits
+  # into one column for easier presentation.
+  # round() limits each number to two decimal places.
+  # paste0() joins the hazard ratio, parentheses, and confidence limits into one string.
+table2$HR_CI <- paste0( round(table2$HR, 2), " (", round(table2$Lower_CI, 2), "-",
+round(table2$Upper_CI, 2), ")")
+
+# Round p-values to three decimal places for presentation.
+table2$P_value <- round(table2$P_value, 3)
+# Keep only the columns needed for the final results table.
+table2 <- table2[, c("Food_security", "HR_CI", "P_value")]
+
+```
+Below is a table that indicates values similar to what is observed in the paper, but not exact (all are close to the observed number in the paper). This table 2 shows results similar to those seen in the original paper. The estimated hazard ratios fall within the 95% confidence intervals reported. 
+```{r w}
+# displays Table 2.
+knitr::kable(
+  table2,
+  digits = 3,
+  caption = "Table 2. Food Insecurity and Premature Mortality: adjusted for
+  # age, sex, race/ethnicity")
+```
+
+
+## Figure 1. Food Security Prevelnce accross age groups 
+To reproduce a selected component of Figure 1, I examined the prevalence of food security categories among participants aged 50 and older. Participants were grouped into four age categories (50–59, 60–69, 70–79, and 80 years and older). Using the pooled NHANES survey design, I calculated weighted prevalence estimates for full, marginal, low, and very low food security within each age group. I stopped at calculating these estimates rather than reproducing the full figure, given the scope of this replication.
+
+```{r 20}
+# Restricted to participants aged 50+
+nhanes_50plus <- subset( nhanes_survey, RIDAGEYR >= 50)
+nhanes_50plus <- update( nhanes_50plus, age_group = cut( RIDAGEYR,
+  breaks = c(50, 60, 70, 80, Inf), right = FALSE,
+  labels = c("50-59", "60-69", "70-79", "80+"))) # Grouped participants by age
+food_security_by_age <- svyby( ~food_security, ~age_group, nhanes_50plus,
+ svymean, na.rm = TRUE) # Calculating food security prevalence by age group
+food_security_by_age
+```
+
+## Dicussion
+
+Overall, this project helped me better understand the challenges of working with large, publicly available health datasets and how much effort is put into such papers. I learned decisions made during data preparation and statistical modeling can influence replication results.
+
+### Challenges 
+
+I initially thought this project would be more straightforward than it turned out to be. One of the biggest challenges was combining data from the ten NHANES survey cycles. Although NHANES follows a relatively consistent structure, some variables changed names across cycles, requiring additional research to identify and harmonize them. For example, food security information was recorded under different variable names in 1999–2002 and 2003–2018.
+
+Another challenge was deciding which characteristics and models to include. The original study used three progressively adjusted models to estimate hazard ratios. I decided to focus on the model adjusted for age, sex, and race/ethnicity so that I could concentrate on reproducing selected results from Table 1, Table 2, and Figure 1.
+
+Lastly, due to the page limit as well, I decided to use loops to save space in this file while also trying my best to replicate the most that I can. 
+
+# Limitations and Discrepancies
+
+This project represents a partial rather than complete replication of Ma et al. (2024). I focused on certain components of Table 1, Table 2, and began recreation of Figure 1 to gain experience with different statistical methods and functions rather than reproduce every analysis.
+
+My Cox proportional hazards model adjusted for age, sex, and race/ethnicity, whereas the original study included additional covariates, which may explain differences in the estimated hazard ratios. I also observed a discrepancy of 112 premature deaths compared with the original study, which may have contributed to differences in the mortality results and Table 2.My cox model has 4375 premature deaths while Ma et al. reported 4263 premature deaths.
+
+I also began a partial recreation of Figure 1 by calculating weighted food security prevalence across age groups among participants aged 50 and older. I did not reproduce the full figure. I did not fully reproduce the life-expectancy analysis in Figure 1. The original study incorporated external 2019 U.S. age-specific mortality rates, which would increase the amount of time, adding more data to the project. Since this PDF is over 10 pages already, I decided to not go through with the rest of the Figure 1 analysis. 
+
+# Nondisposable product 
+For this project, I have decided to make a repo on Github containing elements of this project. If you have any trouble finding it, please let me know.
+https://github.com/CaitlynCaya/MATH287. This repo contains markdown files used for this replication project. All of the items are in html format for ease of view online. I believe this is an acceptable nondisposable product because it makes the data preparation and process accessible beyond this course. Also I wrote readme files.
+
+# Citations 
+Centers for Disease Control and Prevention, National Center for Health Statistics. (2022). Codebook for the National Center for Health Statistics (NCHS) 2019 public-use linked mortality files. https://www.cdc.gov/nchs/data/datalinkage/public-use-linked-mortality-files-data-dictionary.pdf
+
+Centers for Disease Control and Prevention, National Center for Health Statistics. (n.d.). Public-use linked mortality files. https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/
+
+Ma, H., Wang, X., Li, X., Heianza, Y., Katzmarzyk, P. T., Franco, O. H., & Qi, L. (2024). Food insecurity and premature mortality and life expectancy in the US. JAMA Internal Medicine, 184(3), 301–310. https://doi.org/10.1001/jamainternmed.2023.7968
+
+Xie, Y. (2026). knitr: A general-purpose package for dynamic report generation in R (Version 1.52) [R package]. Comprehensive R Archive Network. https://cran.r-project.org/package=knitr
