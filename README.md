@@ -2,7 +2,7 @@ This repo contains all scripts used in the replication project for Health Dispar
 
 In this repo, I have the HTML and R markdown file relvent to the final scaffold for the Replication Project. 
 
-I attempted to recreate compontents from the paper "Food Insecurity ad Premature Mortiality and Life Expectancy in the US" (Ma et al., 2024). I recreated sections of Table 1 and Table 2 and began the process of recreating Figure 1. Unfortunately, do to page limit on the final, I found it difficult to continue the replication of figure 1. 
+I attempted to recreate compontents from the paper "Food Insecurity ad Premature Mortiality and Life Expectancy in the US" (Ma et al., 2024). I recreated sections of Table 1 and Table 2 and began the process of recreating Figure 1. Unfortunately, due to page limit on the final, I found it difficult to continue the replication of figure 1. 
 
 Updates were made in the Data_Summary Scaffold to save space, by using loops, and refining code. 
 
